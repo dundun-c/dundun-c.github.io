@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>人民币大写转换</title>
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --ink: #1f2430;
+    --sub: #8a93a6;
+    --accent: #4f6bff;
+    --amber: #e8871a;
+    --border: #e6e9f0;
+    --danger: #ff5c5c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 64px;
+  }
+  .app { width: 100%; max-width: 600px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(31, 36, 48, 0.06);
+  }
+  h1 { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+  .subtitle { font-size: 13px; color: var(--sub); margin-bottom: 20px; }
+
+  .section { margin-bottom: 22px; }
+  .section:last-child { margin-bottom: 0; }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  input[type="text"] {
+    width: 100%;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--ink);
+    background: #fafbfd;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79, 107, 255, .12);
+    background: #fff;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    appearance: none;
+    font-family: inherit;
+    font-size: 12px;
+    color: var(--sub);
+    background: #f5f6fa;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .chip:hover { color: var(--accent); border-color: #c9d2f8; background: #eef1ff; }
+
+  .result {
+    margin-top: 12px;
+    background: #fafbfd;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .result-label { font-size: 12px; color: var(--sub); margin-bottom: 6px; }
+  .result-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.5;
+    word-break: break-all;
+  }
+  .result-value.placeholder { color: #c2c8d4; font-weight: 500; }
+  .result-meta { font-size: 13px; color: var(--sub); margin-top: 6px; word-break: break-all; }
+  .copy-btn {
+    appearance: none;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    background: #eef1ff;
+    border: 1px solid #dfe4ff;
+    border-radius: 9px;
+    padding: 7px 14px;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all .15s ease;
+  }
+  .copy-btn:hover { background: #e2e8ff; }
+  .copy-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  .divider { height: 1px; background: var(--border); margin: 22px 0; }
+
+  .rules { font-size: 12px; color: var(--sub); line-height: 1.7; margin-top: 20px; }
+  .rules b { color: var(--ink); font-weight: 600; }
+
+  .error { color: var(--danger) !important; }
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(31, 36, 48, .92);
+    color: #fff;
+    font-size: 13px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .22s ease;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card">
+    <h1><span>人民币大写转换</span></h1>
+    <div class="subtitle"><span>金额数字 ↔ 中文大写，支持元角分，小数自动四舍五入到分</span></div>
+
+    <!-- 数字 → 大写 -->
+    <div class="section">
+      <label for="numInput"><span>金额（数字）</span></label>
+      <input id="numInput" type="text" inputmode="decimal" placeholder="例如：1,234.56" autocomplete="off">
+      <div class="chips" id="numChips"></div>
+      <div class="result">
+        <div class="result-label"><span>大写金额</span></div>
+        <div class="result-value placeholder" id="numUpper"><span>请输入金额</span></div>
+        <div class="result-meta" id="numMeta"></div>
+        <button class="copy-btn" id="numCopy" type="button" disabled><span>复制大写</span></button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- 大写 → 数字 -->
+    <div class="section">
+      <label for="cnInput"><span>大写金额</span></label>
+      <input id="cnInput" type="text" placeholder="例如：壹仟贰佰叁拾肆元伍角陆分" autocomplete="off">
+      <div class="chips" id="cnChips"></div>
+      <div class="result">
+        <div class="result-label"><span>数字金额</span></div>
+        <div class="result-value placeholder" id="cnNumber"><span>请输入大写金额</span></div>
+        <div class="result-meta" id="cnMeta"></div>
+        <button class="copy-btn" id="cnCopy" type="button" disabled><span>复制数字</span></button>
+      </div>
+    </div>
+
+    <div class="rules">
+      <div><span><b>说明</b>：支持负号与千分位逗号；小数最多保留两位（分），超出部分四舍五入。大写示例：壹佰零伍元整、壹万贰仟元零伍分。</span></div>
+    </div>
+  </div>
+  <div id="toast"></div>
+</div>
+
+<script>
+  const DIGITS = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+  const CN_DIGIT = { 零: 0, 壹: 1, 贰: 2, 叁: 3, 肆: 4, 伍: 5, 陆: 6, 柒: 7, 捌: 8, 玖: 9 };
+  const CN_UNIT = { 拾: 10, 佰: 100, 仟: 1000 };
+
+  // ---------- 数字 → 大写 ----------
+  function sectionToCN(sec) {
+    const units = ['', '拾', '佰', '仟'];
+    let out = '';
+    let zero = false;
+    for (let i = 0; i < sec.length; i++) {
+      const d = +sec[i];
+      const pos = sec.length - 1 - i;
+      if (d === 0) {
+        zero = true;
+      } else {
+        if (zero) { out += '零'; zero = false; }
+        out += DIGITS[d] + units[pos];
+      }
+    }
+    return out;
+  }
+
+  function intToCN(intStr) {
+    if (/^0+$/.test(intStr)) return '零';
+    const str = intStr.replace(/^0+(?=\d)/, '');
+    const sections = [];
+    let s = str;
+    while (s.length > 0) {
+      sections.push(s.slice(-4));
+      s = s.slice(0, -4);
+    }
+    const bigUnits = ['', '万', '亿', '万亿'];
+    let out = '';
+    let pendingZero = false;
+    for (let i = sections.length - 1; i >= 0; i--) {
+      const sec = sections[i].replace(/^0+/, '');
+      if (sec === '') {
+        if (out !== '') pendingZero = true;
+        continue;
+      }
+      if (out !== '' && (pendingZero || sec.length < 4)) out += '零';
+      out += sectionToCN(sec) + bigUnits[i];
+      pendingZero = false;
+    }
+    return out;
+  }
+
+  function addOne(intStr) {
+    const arr = intStr.split('');
+    let i = arr.length - 1;
+    while (i >= 0) {
+      if (arr[i] === '9') { arr[i] = '0'; i--; }
+      else { arr[i] = String(+arr[i] + 1); break; }
+    }
+    if (i < 0) arr.unshift('1');
+    return arr.join('');
+  }
+
+  function amountToCN(raw) {
+    let s = String(raw).trim().replace(/[,，\s]/g, '');
+    if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
+    let neg = s[0] === '-';
+    if (neg) s = s.slice(1);
+    let parts = s.split('.');
+    let intPart = parts[0].replace(/^0+(?=\d)/, '') || '0';
+    let decPart = ((parts[1] || '') + '000').slice(0, 3);
+    let jiao = +decPart[0];
+    let fen = +decPart[1];
+    if (+decPart[2] >= 5) {
+      fen += 1;
+      if (fen === 10) { fen = 0; jiao += 1; if (jiao === 10) { jiao = 0; intPart = addOne(intPart); } }
+    }
+    let decCN;
+    if (jiao === 0 && fen === 0) {
+      decCN = '整';
+    } else {
+      decCN = jiao !== 0 ? DIGITS[jiao] + '角' : '零';
+      if (fen !== 0) decCN += DIGITS[fen] + '分';
+      else if (jiao !== 0) decCN += '整';
+    }
+    let upper = intToCN(intPart) + '元' + decCN;
+    if (neg) upper = '负' + upper;
+    return {
+      upper: upper,
+      meta: (neg ? '-' : '') + thousands(intPart) + '.' + jiao + '' + fen
+    };
+  }
+
+  // ---------- 大写 → 数字 ----------
+  function chineseIntToNum(str) {
+    let result = 0, section = 0, current = 0;
+    for (const c of str) {
+      if (c in CN_DIGIT) { current = CN_DIGIT[c]; }
+      else if (c in CN_UNIT) { current *= CN_UNIT[c]; section += current; current = 0; }
+      else if (c === '万') { section += current; current = 0; result += section * 10000; section = 0; }
+      else if (c === '亿') { section += current; current = 0; result = (result + section) * 100000000; section = 0; }
+    }
+    return result + section + current;
+  }
+
+  function lastDigitValue(s) {
+    for (let i = s.length - 1; i >= 0; i--) {
+      if (s[i] in CN_DIGIT) return CN_DIGIT[s[i]];
+    }
+    return 0;
+  }
+
+  function upperAmountToNum(raw) {
+    let s = String(raw).trim().replace(/^人民币/, '');
+    if (!s) return null;
+    let neg = false;
+    if (s[0] === '负') { neg = true; s = s.slice(1); }
+    const yuanIdx = s.indexOf('元');
+    let intStr, decStr;
+    if (yuanIdx === -1) {
+      if (/[角分]/.test(s)) { intStr = '零'; decStr = s; }
+      else { intStr = s; decStr = ''; }
+    } else {
+      intStr = s.slice(0, yuanIdx);
+      decStr = s.slice(yuanIdx + 1);
+    }
+    decStr = decStr.replace(/整$/, '');
+    if (!/^[零壹贰叁肆伍陆柒捌玖拾佰仟万亿]*$/.test(intStr)) return null;
+    if (decStr && !/^[零壹贰叁肆伍陆柒捌玖角分]*$/.test(decStr)) return null;
+    if (intStr === '' && !decStr) return null;
+
+    const intNum = chineseIntToNum(intStr || '零');
+    let jiao = 0, fen = 0;
+    const jiaoIdx = decStr.indexOf('角');
+    const fenIdx = decStr.indexOf('分');
+    if (jiaoIdx !== -1) jiao = lastDigitValue(decStr.slice(0, jiaoIdx));
+    if (fenIdx !== -1) fen = lastDigitValue(decStr.slice(0, fenIdx).replace(/角/g, ''));
+
+    const plain = (neg ? '-' : '') + intNum + '.' + jiao + '' + fen;
+    const formatted = (neg ? '-' : '') + thousands(String(intNum)) + '.' + jiao + '' + fen;
+    return { formatted: formatted, plain: plain, upper: '人民币' + (neg ? '负' : '') + intToCN(String(intNum)) + '元' + (jiao || fen ? (jiao ? DIGITS[jiao] + '角' : '零') + (fen ? DIGITS[fen] + '分' : '整') : '整') };
+  }
+
+  // ---------- 工具函数 ----------
+  function thousands(s) {
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1600);
+  }
+
+  function copyText(text) {
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { showToast('已复制'); }, fallback);
+    } else {
+      fallback();
+      showToast('已复制');
+    }
+  }
+
+  // ---------- 视图绑定 ----------
+  const numInput = document.getElementById('numInput');
+  const numUpper = document.getElementById('numUpper');
+  const numMeta = document.getElementById('numMeta');
+  const numCopy = document.getElementById('numCopy');
+  const cnInput = document.getElementById('cnInput');
+  const cnNumber = document.getElementById('cnNumber');
+  const cnMeta = document.getElementById('cnMeta');
+  const cnCopy = document.getElementById('cnCopy');
+
+  function renderNum() {
+    const v = numInput.value.trim();
+    if (v === '') {
+      numUpper.innerHTML = '<span>请输入金额</span>';
+      numUpper.classList.add('placeholder');
+      numMeta.innerHTML = '';
+      numCopy.disabled = true;
+      return;
+    }
+    const r = amountToCN(v);
+    if (r === null) {
+      numUpper.innerHTML = '<span class="error">金额格式不正确</span>';
+      numUpper.classList.remove('placeholder');
+      numMeta.innerHTML = '';
+      numCopy.disabled = true;
+      return;
+    }
+    numUpper.innerHTML = '<span></span>';
+    numUpper.querySelector('span').textContent = r.upper;
+    numUpper.classList.remove('placeholder');
+    numMeta.innerHTML = '<span>对应数字：' + r.meta + ' 元</span>';
+    numCopy.disabled = false;
+    numCopy.dataset.value = r.upper;
+  }
+
+  function renderCN() {
+    const v = cnInput.value.trim();
+    if (v === '') {
+      cnNumber.innerHTML = '<span>请输入大写金额</span>';
+      cnNumber.classList.add('placeholder');
+      cnMeta.innerHTML = '';
+      cnCopy.disabled = true;
+      return;
+    }
+    const r = upperAmountToNum(v);
+    if (r === null) {
+      cnNumber.innerHTML = '<span class="error">大写格式不正确</span>';
+      cnNumber.classList.remove('placeholder');
+      cnMeta.innerHTML = '';
+      cnCopy.disabled = true;
+      return;
+    }
+    cnNumber.innerHTML = '<span></span>';
+    cnNumber.querySelector('span').textContent = r.formatted + ' 元';
+    cnNumber.classList.remove('placeholder');
+    cnMeta.innerHTML = '<span>标准小写：' + r.plain + '</span>';
+    cnCopy.disabled = false;
+    cnCopy.dataset.value = r.plain;
+  }
+
+  numInput.addEventListener('input', renderNum);
+  cnInput.addEventListener('input', renderCN);
+
+  numCopy.addEventListener('click', function () {
+    if (!numCopy.disabled) copyText(numCopy.dataset.value);
+  });
+  cnCopy.addEventListener('click', function () {
+    if (!cnCopy.disabled) copyText(cnCopy.dataset.value);
+  });
+
+  // 快捷示例
+  const numExamples = ['1,234.56', '100,000', '12,000,000.05', '0.05'];
+  const cnExamples = ['壹仟贰佰叁拾肆元伍角陆分', '壹拾万元整', '壹仟贰佰万元零伍分', '负壹佰元整'];
+
+  function buildChips(container, examples, targetInput) {
+    examples.forEach(function (ex) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = ex;
+      b.addEventListener('click', function () {
+        targetInput.value = ex;
+        targetInput.dispatchEvent(new Event('input'));
+      });
+      container.appendChild(b);
+    });
+  }
+  buildChips(document.getElementById('numChips'), numExamples, numInput);
+  buildChips(document.getElementById('cnChips'), cnExamples, cnInput);
+</script>
+</body>
+</html>

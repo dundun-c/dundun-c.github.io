@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>计算器</title>
+<style>
+  :root {
+    --bg: #f3f5f9;
+    --card: #ffffff;
+    --ink: #1f2430;
+    --sub: #8a93a6;
+    --accent: #4f6bff;
+    --accent-2: #6a5cff;
+    --border: #e6e9f0;
+    --key: #f5f6fa;
+    --key-hover: #eceef6;
+    --danger: #ff5c5c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 64px;
+  }
+  .app {
+    width: 100%;
+    max-width: 520px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    box-shadow: 0 10px 30px rgba(31, 36, 48, 0.06);
+  }
+  h1 {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--sub);
+    margin-bottom: 18px;
+  }
+
+  /* 显示区 */
+  .screen {
+    background: #fafbfd;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+  }
+  #expr {
+    width: 100%;
+    border: none;
+    background: transparent;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    outline: none;
+    font-family: inherit;
+    padding: 2px 0;
+  }
+  #expr::placeholder { color: #c2c8d4; }
+  .result-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    cursor: pointer;
+    user-select: none;
+  }
+  #result {
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+    word-break: break-all;
+    line-height: 1.2;
+  }
+  #result.empty { color: #c2c8d4; font-size: 18px; font-weight: 500; }
+  .copy-btn {
+    flex: none;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--sub);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* 按钮区 */
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .key {
+    height: 54px;
+    border: 1px solid var(--border);
+    background: var(--key);
+    border-radius: 12px;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all .12s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .key span { pointer-events: none; }
+  .key:hover { background: var(--key-hover); transform: translateY(-1px); }
+  .key:active { transform: translateY(0); }
+  .key.op { color: var(--accent); font-weight: 600; }
+  .key.fn { color: var(--sub); font-size: 16px; }
+  .key.eq {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    border: none;
+    font-weight: 700;
+    grid-column: span 2;
+  }
+  .key.eq:hover { filter: brightness(1.06); }
+  .key.danger { color: var(--danger); }
+
+  /* 历史记录 */
+  .history {
+    margin-top: 24px;
+  }
+  .history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .history-head h2 {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .clear-btn {
+    border: none;
+    background: none;
+    color: var(--sub);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 6px;
+  }
+  .clear-btn:hover { color: var(--danger); }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .history-empty {
+    text-align: center;
+    color: var(--sub);
+    font-size: 13px;
+    padding: 22px 0;
+  }
+  .history-item {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color .12s;
+  }
+  .history-item:hover { border-color: var(--accent); }
+  .hi-expr {
+    font-size: 14px;
+    color: var(--sub);
+    word-break: break-all;
+    margin-bottom: 4px;
+  }
+  .hi-result {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ink);
+    word-break: break-all;
+  }
+  .hi-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .hi-actions button {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--sub);
+    font-size: 12px;
+    border-radius: 7px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .hi-actions button:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* 宽屏：历史记录移到右侧 */
+  @media (min-width: 900px) {
+    .app {
+      max-width: 1040px;
+      display: flex;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .calc-card { flex: 0 0 520px; }
+    .history {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin-top: 0;
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 96px);
+      overflow: hidden;
+    }
+    .history-list {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+  }
+
+  /* toast */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(31, 36, 48, 0.92);
+    color: #fff;
+    font-size: 13px;
+    padding: 9px 16px;
+    border-radius: 20px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .25s;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card calc-card">
+    <h1><span>计算器</span></h1>
+    <div class="subtitle"><span>可直接粘贴或键入表达式，支持 + - × ÷ ^ % 与括号</span></div>
+
+    <div class="screen">
+      <input id="expr" type="text" placeholder="输入表达式，可直接粘贴…" autocomplete="off" spellcheck="false">
+      <div class="result-row" id="resultRow" title="点击复制结果">
+        <span id="result" class="empty">结果</span>
+        <button class="copy-btn" id="copyResult" type="button"><span>复制</span></button>
+      </div>
+    </div>
+
+    <div class="keys">
+      <button class="key fn" data-k="C"><span>AC</span></button>
+      <button class="key fn" data-k="("><span>(</span></button>
+      <button class="key fn" data-k=")"><span>)</span></button>
+      <button class="key op" data-k="÷"><span>÷</span></button>
+
+      <button class="key" data-k="7"><span>7</span></button>
+      <button class="key" data-k="8"><span>8</span></button>
+      <button class="key" data-k="9"><span>9</span></button>
+      <button class="key op" data-k="×"><span>×</span></button>
+
+      <button class="key" data-k="4"><span>4</span></button>
+      <button class="key" data-k="5"><span>5</span></button>
+      <button class="key" data-k="6"><span>6</span></button>
+      <button class="key op" data-k="-"><span>−</span></button>
+
+      <button class="key" data-k="1"><span>1</span></button>
+      <button class="key" data-k="2"><span>2</span></button>
+      <button class="key" data-k="3"><span>3</span></button>
+      <button class="key op" data-k="+"><span>+</span></button>
+
+      <button class="key" data-k="0"><span>0</span></button>
+      <button class="key" data-k="."><span>.</span></button>
+      <button class="key op" data-k="^"><span>^</span></button>
+      <button class="key op" data-k="%"><span>%</span></button>
+
+      <button class="key fn" data-k="backspace"><span>⌫</span></button>
+      <button class="key eq" data-k="="><span>=</span></button>
+    </div>
+  </div>
+
+  <div class="history card">
+    <div class="history-head">
+      <h2><span>计算历史</span></h2>
+      <button class="clear-btn" id="clearHistory" type="button"><span>清空</span></button>
+    </div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<div id="toast"><span>已复制</span></div>
+
+<script>
+(function () {
+  var STORAGE_KEY = 'calc_history_v1';
+  var MAX_HISTORY = 50;
+
+  var exprInput = document.getElementById('expr');
+  var resultEl = document.getElementById('result');
+  var resultRow = document.getElementById('resultRow');
+  var copyResultBtn = document.getElementById('copyResult');
+  var historyList = document.getElementById('historyList');
+  var clearHistoryBtn = document.getElementById('clearHistory');
+  var toast = document.getElementById('toast');
+
+  var history = loadHistory();
+
+  // ---------- 表达式求值（安全递归下降解析，不用 eval） ----------
+  function tokenize(s) {
+    s = s.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+    var tokens = [];
+    var i = 0;
+    while (i < s.length) {
+      var c = s[i];
+      if (c === ' ') { i++; continue; }
+      if (/[0-9.]/.test(c)) {
+        var j = i;
+        while (j < s.length && /[0-9.]/.test(s[j])) j++;
+        var numStr = s.slice(i, j);
+        if ((numStr.match(/\./g) || []).length > 1) throw new Error('数字格式错误');
+        var numVal = parseFloat(numStr);
+        if (isNaN(numVal)) throw new Error('数字格式错误');
+        tokens.push({ type: 'num', value: numVal });
+        i = j;
+      } else if ('+-*/^%()'.indexOf(c) !== -1) {
+        tokens.push({ type: c });
+        i++;
+      } else {
+        throw new Error('含无法识别的字符「' + c + '」');
+      }
+    }
+    return tokens;
+  }
+
+  function evaluate(s) {
+    if (!s.trim()) throw new Error('表达式为空');
+    var tokens = tokenize(s);
+    var pos = 0;
+    function peek() { return tokens[pos]; }
+    function next() { return tokens[pos++]; }
+
+    function parseExpr() {
+      var left = parseTerm();
+      while (peek() && (peek().type === '+' || peek().type === '-')) {
+        var op = next().type;
+        var right = parseTerm();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    }
+    function parseTerm() {
+      var left = parseUnary();
+      while (peek() && (peek().type === '*' || peek().type === '/')) {
+        var op = next().type;
+        var right = parseUnary();
+        if (op === '*') left *= right;
+        else {
+          if (right === 0) throw new Error('不能除以 0');
+          left /= right;
+        }
+      }
+      return left;
+    }
+    function parseUnary() {
+      if (peek() && (peek().type === '+' || peek().type === '-')) {
+        var op = next().type;
+        return op === '-' ? -parseUnary() : parseUnary();
+      }
+      return parsePower();
+    }
+    function parsePower() {
+      var left = parsePrimary();
+      if (peek() && peek().type === '^') {
+        next();
+        var right = parseUnary();
+        left = Math.pow(left, right);
+      }
+      return left;
+    }
+    function parsePrimary() {
+      var t = next();
+      if (!t) throw new Error('表达式不完整');
+      if (t.type === 'num') {
+        var val = t.value;
+        while (peek() && peek().type === '%') { next(); val /= 100; }
+        return val;
+      }
+      if (t.type === '(') {
+        var v = parseExpr();
+        if (!peek() || peek().type !== ')') throw new Error('缺少右括号');
+        next();
+        return v;
+      }
+      throw new Error('表达式有误');
+    }
+
+    var result = parseExpr();
+    if (pos < tokens.length) throw new Error('表达式未闭合');
+    if (!isFinite(result)) throw new Error('结果无效');
+    // 消除浮点误差
+    return parseFloat(result.toPrecision(15));
+  }
+
+  function formatNumber(n) {
+    return String(n);
+  }
+
+  // ---------- 实时预览结果 ----------
+  function updateLive() {
+    var s = exprInput.value.trim();
+    resultEl.style.color = '';
+    if (!s) {
+      resultEl.textContent = '结果';
+      resultEl.classList.add('empty');
+      return;
+    }
+    try {
+      var r = evaluate(s);
+      resultEl.textContent = formatNumber(r);
+      resultEl.classList.remove('empty');
+    } catch (err) {
+      resultEl.textContent = '…';
+      resultEl.classList.add('empty');
+    }
+  }
+
+  // ---------- 历史存储 ----------
+  function loadHistory() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+  function saveHistory() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+    } catch (e) { /* 存储失败静默处理 */ }
+  }
+  function addHistory(expr, result) {
+    history.unshift({ expr: expr, result: result });
+    if (history.length > MAX_HISTORY) history.length = MAX_HISTORY;
+    saveHistory();
+    renderHistory();
+  }
+
+  // ---------- 渲染 ----------
+  function renderHistory() {
+    if (history.length === 0) {
+      historyList.innerHTML = '<div class="history-empty"><span>暂无历史记录</span></div>';
+      return;
+    }
+    var html = '';
+    history.forEach(function (item, idx) {
+      html +=
+        '<div class="history-item" data-idx="' + idx + '">' +
+          '<div class="hi-expr"><span>' + escapeHtml(item.expr) + '</span></div>' +
+          '<div class="hi-result"><span>= ' + escapeHtml(item.result) + '</span></div>' +
+          '<div class="hi-actions">' +
+            '<button data-act="copy-result" type="button"><span>复制结果</span></button>' +
+            '<button data-act="copy-expr" type="button"><span>复制表达式</span></button>' +
+            '<button data-act="reuse" type="button"><span>复用</span></button>' +
+          '</div>' +
+        '</div>';
+    });
+    historyList.innerHTML = html;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  // ---------- 复制 ----------
+  function copyText(text, successMsg) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+    function done(ok) {
+      showToast(ok ? (successMsg || '已复制') : '复制失败，请手动复制');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback()); });
+    } else {
+      done(fallback());
+    }
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    toast.querySelector('span').textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 1400);
+  }
+
+  // ---------- 计算 ----------
+  function calc() {
+    var s = exprInput.value.trim();
+    if (!s) { showToast('请输入表达式'); return; }
+    try {
+      var r = evaluate(s);
+      var rStr = formatNumber(r);
+      resultEl.textContent = rStr;
+      resultEl.classList.remove('empty');
+      addHistory(s, rStr);
+    } catch (e) {
+      resultEl.textContent = '错误：' + e.message;
+      resultEl.classList.remove('empty');
+      resultEl.style.color = 'var(--danger)';
+      setTimeout(function () { resultEl.style.color = ''; }, 1200);
+    }
+  }
+
+  function clearAll() {
+    exprInput.value = '';
+    resultEl.textContent = '结果';
+    resultEl.classList.add('empty');
+    exprInput.focus();
+  }
+
+  function insertToken(k) {
+    var el = exprInput;
+    var start = el.selectionStart == null ? el.value.length : el.selectionStart;
+    var end = el.selectionEnd == null ? el.value.length : el.selectionEnd;
+    el.value = el.value.slice(0, start) + k + el.value.slice(end);
+    var pos = start + k.length;
+    el.setSelectionRange(pos, pos);
+    el.focus();
+  }
+
+  // ---------- 事件 ----------
+  document.querySelector('.keys').addEventListener('click', function (e) {
+    var btn = e.target.closest('.key');
+    if (!btn) return;
+    var k = btn.getAttribute('data-k');
+    if (k === '=') { calc(); return; }
+    if (k === 'C') { clearAll(); }
+    else if (k === 'backspace') {
+      var el = exprInput;
+      var s = el.selectionStart == null ? el.value.length : el.selectionStart;
+      var e2 = el.selectionEnd == null ? el.value.length : el.selectionEnd;
+      if (s === e2) {
+        if (s > 0) {
+          el.value = el.value.slice(0, s - 1) + el.value.slice(e2);
+          el.setSelectionRange(s - 1, s - 1);
+        }
+      } else {
+        el.value = el.value.slice(0, s) + el.value.slice(e2);
+        el.setSelectionRange(s, s);
+      }
+      el.focus();
+    }
+    else { insertToken(k); }
+    updateLive();
+  });
+
+  exprInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); calc(); }
+  });
+
+  exprInput.addEventListener('input', updateLive);
+
+  copyResultBtn.addEventListener('click', function () {
+    var t = resultEl.textContent;
+    if (!t || resultEl.classList.contains('empty')) { showToast('暂无结果'); return; }
+    copyText(t, '结果已复制');
+  });
+  resultRow.addEventListener('click', function (e) {
+    if (e.target.closest('#copyResult')) return;
+    var t = resultEl.textContent;
+    if (!t || resultEl.classList.contains('empty')) return;
+    copyText(t, '结果已复制');
+  });
+
+  historyList.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    var item = btn.closest('.history-item');
+    var idx = parseInt(item.getAttribute('data-idx'), 10);
+    var h = history[idx];
+    if (!h) return;
+    var act = btn.getAttribute('data-act');
+    if (act === 'copy-result') copyText(h.result, '结果已复制');
+    else if (act === 'copy-expr') copyText(h.expr, '表达式已复制');
+    else if (act === 'reuse') {
+      exprInput.value = h.expr;
+      exprInput.focus();
+      showToast('已填入表达式');
+    }
+  });
+
+  clearHistoryBtn.addEventListener('click', function () {
+    if (history.length === 0) return;
+    history = [];
+    saveHistory();
+    renderHistory();
+    showToast('历史已清空');
+  });
+
+  // 初始化
+  renderHistory();
+  exprInput.focus();
+})();
+</script>
+</body>
+</html>

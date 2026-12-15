@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文本整理</title>
+<style>
+  :root {
+    --bg: #eef1f6;
+    --ink: #1f2430;
+    --sub: #7b8494;
+    --accent: #4f6bff;
+    --border: #e5e9f0;
+    --danger: #ff5c5c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 22px 24px;
+  }
+  .app {
+    width: 100%;
+    max-width: 1160px;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header { flex: none; }
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  h1 { font-size: 20px; font-weight: 700; }
+  .sub { font-size: 13px; color: var(--sub); }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .btn {
+    appearance: none;
+    font-family: inherit;
+    font-size: 13px;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all .15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #f2f4f9; border-color: #d5dbf0; }
+  .btn.active { background: #eef1ff; border-color: #dfe4ff; color: var(--accent); font-weight: 600; }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .spacer { flex: 1; }
+  .counter { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .editor { flex: 1; min-height: 0; display: flex; gap: 12px; }
+  .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .pane[hidden] { display: none; }
+  .pane-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sub);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tag {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .tag.a { background: #fdecec; color: #b3261e; }
+  .tag.b { background: #e6f6ec; color: #12683a; }
+  textarea {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 14px;
+    line-height: 1.8;
+    background: #fff;
+    color: var(--ink);
+    outline: none;
+    resize: none;
+    font-family: "SFMono-Regular", Consolas, "Microsoft YaHei", Menlo, monospace;
+  }
+  textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 107, 255, .12); }
+  textarea::placeholder { color: #b7bfcc; }
+
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(31, 36, 48, .92);
+    color: #fff;
+    font-size: 13px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .22s ease;
+    white-space: nowrap;
+    z-index: 60;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 760px) {
+    body { padding: 14px 14px 18px; }
+    .editor { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title-row">
+      <h1><span>文本整理</span></h1>
+      <span class="sub">添加行号 · 按分号/句号自动分行 · 双栏编辑，一键送文本对比</span>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="btnNum" type="button"><span>添加行号</span></button>
+      <button class="btn" id="btnSemi" type="button"><span>按分号分行</span></button>
+      <button class="btn" id="btnPeriod" type="button"><span>按句号分行</span></button>
+      <button class="btn" id="btnDual" type="button"><span>双栏编辑</span></button>
+      <button class="btn" id="btnClear" type="button"><span>清空</span></button>
+      <span class="spacer"></span>
+      <span class="counter" id="counter"></span>
+      <button class="btn primary" id="btnImport" type="button"><span>导入文本对比 →</span></button>
+    </div>
+  </header>
+
+  <div class="editor">
+    <div class="pane" id="paneSingle">
+      <textarea id="single" spellcheck="false" autocomplete="off" placeholder="在此粘贴或输入文字，可用上方按钮添加行号、按分号或句号自动分行…"></textarea>
+    </div>
+    <div class="pane" id="paneLeft" hidden>
+      <div class="pane-label"><span class="tag a">A</span><span>左侧 · 原文</span></div>
+      <textarea id="left" spellcheck="false" autocomplete="off" placeholder="左侧文字（原文）…"></textarea>
+    </div>
+    <div class="pane" id="paneRight" hidden>
+      <div class="pane-label"><span class="tag b">B</span><span>右侧 · 修改稿</span></div>
+      <textarea id="right" spellcheck="false" autocomplete="off" placeholder="右侧文字（修改稿）…"></textarea>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var single = document.getElementById('single');
+  var left = document.getElementById('left');
+  var right = document.getElementById('right');
+  var paneSingle = document.getElementById('paneSingle');
+  var paneLeft = document.getElementById('paneLeft');
+  var paneRight = document.getElementById('paneRight');
+  var btnNum = document.getElementById('btnNum');
+  var btnSemi = document.getElementById('btnSemi');
+  var btnPeriod = document.getElementById('btnPeriod');
+  var btnDual = document.getElementById('btnDual');
+  var btnClear = document.getElementById('btnClear');
+  var btnImport = document.getElementById('btnImport');
+  var counter = document.getElementById('counter');
+  var toastEl = document.getElementById('toast');
+
+  var dualMode = false;
+  var activeEl = single;
+
+  function setDual(on) {
+    dualMode = on;
+    paneSingle.hidden = on;
+    paneLeft.hidden = !on;
+    paneRight.hidden = !on;
+    btnDual.textContent = on ? '返回单栏' : '双栏编辑';
+    btnDual.classList.toggle('active', on);
+    if (on) {
+      if (left.value === '' && single.value !== '') left.value = single.value;
+      activeEl = left;
+    } else {
+      activeEl = single;
+    }
+    updateCounter();
+    activeEl.focus();
+  }
+
+  function updateCounter() {
+    var v = activeEl.value;
+    var chars = Array.from(v).length;
+    var lines = v === '' ? 0 : v.split(/\r\n|\r|\n/).length;
+    counter.textContent = chars + ' 字 · ' + lines + ' 行';
+  }
+
+  var toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1600);
+  }
+
+  function addNumbers(el) {
+    if (el.value.trim() === '') { showToast('请先输入文字'); return; }
+    var listRe = /^\s*\d+[.、)．](?=\s|\D)/;
+    var lines = el.value.split(/\r\n|\r|\n/);
+    var n = 0;
+    var out = lines.map(function (line) {
+      if (line.trim() === '') return line;
+      n++;
+      return n + '. ' + line.replace(listRe, '').replace(/^\s+/, '');
+    });
+    el.value = out.join('\n');
+    updateCounter();
+    showToast('已添加行号');
+  }
+
+  function autoSplit(el, mode) {
+    if (el.value.trim() === '') { showToast('请先输入文字'); return; }
+    var text = el.value;
+    var lines = [];
+    var cur = '';
+    function flush() {
+      var t = cur.trim();
+      if (t !== '') lines.push(t);
+      cur = '';
+    }
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      var split = false;
+      if (mode === 'semi') {
+        split = (ch === ';' || ch === '；');
+      } else {
+        if (ch === '。' || ch === '．') split = true;
+        else if (ch === '.') {
+          var pd = i > 0 && /\d/.test(text[i - 1]);
+          var nd = i + 1 < text.length && /\d/.test(text[i + 1]);
+          split = !pd && !nd;
+        }
+      }
+      if (ch === '\n' || ch === '\r') { flush(); continue; }
+      if (split) { flush(); continue; }
+      cur += ch;
+    }
+    flush();
+    el.value = lines.join('\n');
+    updateCounter();
+    showToast(mode === 'semi' ? '已按分号分行' : '已按句号分行');
+  }
+
+  function sendToDiff() {
+    var a, b;
+    if (dualMode) { a = left.value; b = right.value; }
+    else { a = single.value; b = ''; }
+    if (a.trim() === '' && b.trim() === '') { showToast('请先输入文字'); return; }
+
+    var handed = false;
+    try {
+      if (window.parent && window.parent !== window && typeof window.parent.__sendToDiff === 'function') {
+        window.parent.__sendToDiff(a, b);
+        handed = true;
+      }
+    } catch (e) {}
+
+    if (!handed) {
+      try { localStorage.setItem('__textdiff_import__', JSON.stringify({ a: a, b: b })); } catch (e) {}
+      window.open('文本对比.html', '_blank');
+    }
+    showToast('已导入文本对比');
+  }
+
+  [single, left, right].forEach(function (el) {
+    el.addEventListener('focus', function () { activeEl = el; updateCounter(); });
+    el.addEventListener('input', function () { if (el === activeEl) updateCounter(); });
+  });
+
+  btnNum.addEventListener('click', function () { addNumbers(activeEl); });
+  btnSemi.addEventListener('click', function () { autoSplit(activeEl, 'semi'); });
+  btnPeriod.addEventListener('click', function () { autoSplit(activeEl, 'period'); });
+  btnDual.addEventListener('click', function () { setDual(!dualMode); });
+  btnClear.addEventListener('click', function () {
+    activeEl.value = '';
+    updateCounter();
+    activeEl.focus();
+    showToast('已清空');
+  });
+  btnImport.addEventListener('click', sendToDiff);
+
+  updateCounter();
+  single.focus();
+})();
+</script>
+</body>
+</html>
