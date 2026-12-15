@@ -188,6 +188,25 @@
   }
   .frame.active { display: block; }
 
+  /* ===== 右下角日期标识 ===== */
+  .footmark {
+    position: fixed;
+    right: 16px;
+    bottom: 12px;
+    z-index: 20;
+    font-size: 11px;
+    letter-spacing: .4px;
+    color: #b7bfcc;
+    text-decoration: none;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    padding: 4px 6px;
+    border-radius: 6px;
+    user-select: none;
+    transition: color .16s ease, background .16s ease;
+  }
+  .footmark:hover { color: var(--sub); background: rgba(255, 255, 255, .7); }
+
   @media (max-width: 560px) {
     .topbar-inner { padding: 10px 14px; }
     .brand-sub { display: none; }
@@ -215,7 +234,6 @@
       <button class="tab" data-view="cny" type="button"><span>人民币大写</span></button>
       <button class="tab" data-view="tidy" type="button"><span>文本整理</span></button>
       <button class="tab" data-view="note" type="button"><span>草稿纸</span></button>
-      <button class="tab" data-view="game" type="button"><span>摸鱼小游戏</span></button>
     </nav>
   </div>
 </header>
@@ -248,10 +266,11 @@
       <iframe class="frame" id="frame-cny" data-key="cny" src="人民币大写.html" title="人民币大写" allow="clipboard-read; clipboard-write"></iframe>
       <iframe class="frame" id="frame-tidy" data-key="tidy" src="文本整理.html" title="文本整理" allow="clipboard-read; clipboard-write"></iframe>
       <iframe class="frame" id="frame-note" data-key="note" src="草稿纸.html" title="草稿纸" allow="clipboard-read; clipboard-write"></iframe>
-      <iframe class="frame" id="frame-game" data-key="game" src="摸鱼小游戏.html" title="摸鱼小游戏" allow="clipboard-read; clipboard-write"></iframe>
     </div>
   </section>
 </main>
+
+<a class="footmark" id="footmark" href="摸鱼小游戏.html" target="_blank" rel="noopener" title=""></a>
 
 <script>
   const tools = {
@@ -294,14 +313,6 @@
       color: '#0fa36b',
       desc: '文字随手记 + 鼠标手写：多篇草稿按时间排列，输入即存，每分钟留一个历史版本，可回收站找回。',
       icon: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z" fill="none"/><path d="M8 9h8"/><path d="M8 12.5h8"/><path d="M8 16h5"/><path d="M16 4v3h3"/></svg>'
-    },
-    game: {
-      name: '摸鱼小游戏',
-      tag: '放松',
-      file: '摸鱼小游戏.html',
-      color: '#e8452b',
-      desc: '2048、像素小鸟、扫雷三合一，一局几十秒。最高分只存本机，按 Esc 老板键一秒切回「工作表格」。',
-      icon: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 8h11a4 4 0 0 1 3.9 3.1l1.1 4.6a2.6 2.6 0 0 1-4.8 1.9L15.5 15h-7l-2.2 2.6a2.6 2.6 0 0 1-4.8-1.9l1.1-4.6A4 4 0 0 1 6.5 8z"/><path d="M7.5 10.5v3"/><path d="M6 12h3"/><circle cx="16" cy="11.3" r=".9" fill="currentColor" stroke="none"/><circle cx="17.8" cy="13.1" r=".9" fill="currentColor" stroke="none"/></svg>'
     }
   };
 
@@ -404,6 +415,13 @@
 
   buildGrid();
   route();
+
+  (function () {
+    var d = new Date();
+    var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+    var el = document.getElementById('footmark');
+    el.textContent = d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate());
+  })();
 </script>
 </body>
 </html>
