@@ -191,6 +191,7 @@
   }
   .hi-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
     margin-top: 10px;
   }
@@ -475,7 +476,8 @@
           '<div class="hi-actions">' +
             '<button data-act="copy-result" type="button"><span>复制结果</span></button>' +
             '<button data-act="copy-expr" type="button"><span>复制表达式</span></button>' +
-            '<button data-act="reuse" type="button"><span>复用</span></button>' +
+            '<button data-act="reuse" type="button"><span>复用表达式</span></button>' +
+            '<button data-act="reuse-result" type="button"><span>复用结果</span></button>' +
           '</div>' +
         '</div>';
     });
@@ -527,9 +529,13 @@
     try {
       var r = evaluate(s);
       var rStr = formatNumber(r);
-      resultEl.textContent = rStr;
-      resultEl.classList.remove('empty');
       addHistory(s, rStr);
+      exprInput.value = '';
+      resultEl.textContent = '结果';
+      resultEl.classList.add('empty');
+      resultEl.style.color = '';
+      showToast('已计算，结果已存入历史');
+      exprInput.focus();
     } catch (e) {
       resultEl.textContent = '错误：' + e.message;
       resultEl.classList.remove('empty');
@@ -611,8 +617,15 @@
     else if (act === 'copy-expr') copyText(h.expr, '表达式已复制');
     else if (act === 'reuse') {
       exprInput.value = h.expr;
+      updateLive();
       exprInput.focus();
       showToast('已填入表达式');
+    }
+    else if (act === 'reuse-result') {
+      exprInput.value = h.result;
+      updateLive();
+      exprInput.focus();
+      showToast('已填入结果');
     }
   });
 
